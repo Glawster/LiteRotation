@@ -479,6 +479,45 @@ local function targetAura(def)
 end
 LR.TargetAura = targetAura
 
+-- One of your helpful auras by spell ID, when the game shows it.
+local function playerAura(ranks)
+    local wanted = {}
+    for _, id in ipairs(ranks) do
+        wanted[id] = true
+    end
+    local byIndex = C_UnitAuras and C_UnitAuras.GetAuraDataByIndex
+    for i = 1, 40 do
+        local id, expires
+        if byIndex then
+            local ok, a = pcall(byIndex, "player", i, "HELPFUL")
+            if not ok or isSecret(a) then
+                return "unknown"
+            end
+            if a == nil then
+                return "down"
+            end
+            id, expires = LR.field(a, "spellId"), LR.field(a, "expirationTime")
+            if id == nil then
+                return "unknown"
+            end
+        else
+            local ok, name, _, _, _, _, expiration, _, _, _, spellId = pcall(_G.UnitAura, "player", i, "HELPFUL")
+            if not ok or isSecret(name) or isSecret(spellId) then
+                return "unknown"
+            end
+            if name == nil then
+                return "down"
+            end
+            id, expires = spellId, LR.plain(expiration)
+        end
+        if wanted[id] then
+            return "up", id, expires
+        end
+    end
+    return "down"
+end
+LR.PlayerAura = playerAura
+
 -- Correct our record of `auraCheck` effects (Hunter's Mark) from the target's auras whenever the game shows them:
 -- a mark cast before a /reload, or one we missed, counts. A mark that is gone is forgotten, but only out of combat:
 -- in combat an empty list may just mean the game is hiding it.

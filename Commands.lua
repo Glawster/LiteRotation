@@ -2,6 +2,7 @@
 -- /lrot                    help
 -- /lrot lock | unlock      lock or move the display
 -- /lrot scale <n>          display scale
+-- /lrot center             move the display back to the centre of the screen
 -- /lrot spells             your known spells as the simulator sees them (rank, cost, cast, tooltip damage)
 -- /lrot log [on|off]       switch the decision log on or off (off by default; recording costs a little work)
 -- /lrot why                the decision log: your last 10 casts, what was recommended and why
@@ -11,6 +12,7 @@
 -- /lrot depth <n>          actions looked ahead (1-4)
 -- /lrot probe              which game values are readable on this client (secret ones print as SECRET)
 -- /lrot rescan             re-read spells and tooltips
+-- /lrot version            the version of the addon the client loaded
 
 local _, ns = ...
 local LR = ns.LR
@@ -164,6 +166,15 @@ local function probe()
     end)
 end
 
+-- The ## Version of the addon the client loaded, nil when this client will not say.
+local function addonVersion()
+    local version = LR.read(C_AddOns and C_AddOns.GetAddOnMetadata, "LiteRotation", "Version")
+    if version == nil then
+        version = LR.read(GetAddOnMetadata, "LiteRotation", "Version")
+    end
+    return version
+end
+
 SLASH_LITEROTATION1 = "/lrot"
 SlashCmdList.LITEROTATION = function(msg)
     local cmd, a, b = msg:lower():match("^%s*(%S*)%s*(%S*)%s*(%S*)")
@@ -174,6 +185,9 @@ SlashCmdList.LITEROTATION = function(msg)
     elseif cmd == "unlock" then
         LR:SetLocked(false)
         Print("unlocked: drag to move.")
+    elseif cmd == "center" or cmd == "centre" or cmd == "reset" then
+        LR:ResetPosition()
+        Print("display centred.")
     elseif cmd == "scale" and tonumber(a) then
         db.scale = tonumber(a)
         if LR.frame then
@@ -222,9 +236,11 @@ SlashCmdList.LITEROTATION = function(msg)
     elseif cmd == "rescan" then
         LR:ScanSpells()
         Print("rescanned: %d spells.", #(LR.spells or {}))
+    elseif cmd == "version" then
+        Print("version %s.", addonVersion() or "unknown")
     else
         Print(
-            "commands: lock, unlock, scale <n>, spells, log [on|off], why, toggle <spell>, ttl [class] <sec>, mana <w>, health <w>, depth <n>, probe, rescan"
+            "commands: lock, unlock, center, scale <n>, spells, log [on|off], why, toggle <spell>, ttl [class] <sec>, mana <w>, health <w>, depth <n>, probe, rescan, version"
         )
     end
 end

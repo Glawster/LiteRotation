@@ -18,6 +18,22 @@ local N, num = T.N, T.num
 
 local SEAL_DUR = 30
 local COMMAND_PPM = 7 -- Seal of Command's procs per minute (Classic)
+local SEAL_RANKS = {
+    20154,
+    21084,
+    20287,
+    20288,
+    20289,
+    20290,
+    20291,
+    20292,
+    20293,
+    20375,
+    20915,
+    20918,
+    20919,
+    20920,
+}
 
 -- Reads a seal's tooltip: the sentence about unleashing / judging it gives the Judgement damage; the rest gives the
 -- damage added to each swing.
@@ -68,6 +84,7 @@ end
 -- In the simulation, the seal just cast sets what Judgement will deal.
 local function sealOnCast(n, s)
     n.vars.sealJudge = s.judge
+    n.vars.sealSource = s.key
 end
 
 local function seal(ranks, cost)
@@ -79,6 +96,7 @@ local function seal(ranks, cost)
         debuff = "seal",
         self = true,
         persists = true,
+        noSameRefresh = true,
         parse = sealParse,
         update = sealUpdate,
         onCast = sealOnCast,
@@ -155,8 +173,21 @@ LR:RegisterKit("PALADIN", {
     -- Judgement deals the damage of the seal you have up.
     Snapshot = function(snap, S, lr)
         local src = S.self.src.seal
+        local auraState, auraId, expires = LR.PlayerAura(SEAL_RANKS)
+        if auraState == "up" then
+            local auraSpell = lr.spellById and lr.spellById[auraId]
+            if auraSpell then
+                src = auraSpell.key
+                if type(expires) == "number" and expires > snap.now then
+                    snap.debuffs.seal = expires - snap.now
+                else
+                    snap.debuffs.seal = SEAL_DUR
+                end
+            end
+        end
         local s = src and lr.spellByKey and lr.spellByKey[src]
         if s and snap.debuffs.seal then
+            snap.vars.sealSource = src
             snap.vars.sealJudge = s.judge
         end
     end,

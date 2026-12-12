@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.0 - 2026-12-12
+
+- Mage kit: Frostbolt, Fireball, Arcane Missiles, Fire Blast, Scorch,
+  Pyroblast, Arcane Wrath, Frostfire Bolt, Ice Lance and your wand, with
+  Presence of Mind and Missile Barrage. Arcane Blast is off by default.
+- The icon lights up like an action button while the game holds the spell
+  for your next swing (Maul, Heroic Strike) or is casting it. The highlight
+  sits centred on the icon.
+- The display is centred on the screen again: its saved spot is kept as an
+  offset from the screen's centre, and an older saved spot is reset once.
+  `/lrot center` moves it back.
+- `/lrot version` prints the version the game loaded.
+- Paladin: your seal is read from your buffs when the game shows them, and the
+  seal you already have is never recommended again (another seal still is).
+
 ## 0.5.0
 
 - The display is one icon: the next spell. Red while out of range, green while

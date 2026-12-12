@@ -175,6 +175,9 @@ local function play(st, s, ctx, effectsOnly)
             dmg = dmg + direct
         end
         local active = def.debuff and (n.debuffs[def.debuff] or 0) > land
+        if active and def.noSameRefresh and n.vars[def.debuff .. "Source"] == s.key then
+            return nil
+        end
         local d, h = applyEffect(n, def.debuff, dot, dur, land, def.persists and math.huge or ttl, def.heals)
         -- Recasting an effect that is up and gains nothing (Hunter's Mark that outlasts the target, a DoT refreshed
         -- early, the same seal) is never worth a global cooldown, even when every other choice also loses.

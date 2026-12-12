@@ -241,6 +241,12 @@ boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(_, event, name)
     if event == "ADDON_LOADED" and name == "LiteRotation" then
         LiteRotationDB = LiteRotationDB or {}
+        -- Positions saved before 0.6 were anchored by whatever corner the drag left behind, which put the
+        -- display off-centre. Start those from the default spot once.
+        if (LiteRotationDB.layout or 0) < 2 then
+            LiteRotationDB.point = nil
+            LiteRotationDB.layout = 2
+        end
         fill(LiteRotationDB, LR.defaults)
         LR.db = LiteRotationDB
     elseif event == "PLAYER_LOGIN" then

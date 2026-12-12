@@ -16,6 +16,7 @@ priority lists) will do better, because it accounts for talents, procs and gear 
 | **Hunter** | Hunter's Mark, Serpent Sting, Arcane Shot, Aimed Shot, Raptor Strike, Mongoose Bite | Auto Shot runs by itself; Hunter's Mark counts as its attack power bonus while the target lives; Aimed Shot is charged for the Auto Shot time its cast costs. Shots or strikes are left out when the game says they're out of range. Off by default: Multi-Shot. |
 | **Druid** | Caster/Moonkin: Wrath, Starfire, Moonfire, Insect Swarm. Cat: Claw, Rake, Shred, Rip, Ferocious Bite. Bear: Maul, Swipe, Primal Bite, Lacerate, Demoralizing Roar, Enrage | Recommends for the form you're in and never suggests shifting. Demoralizing Roar counts as the damage it prevents while the target lives; Enrage as the rage it gives. Off by default: Shred (it needs you behind the target, which the addon can't see). |
 | **Warrior** | Heroic Strike, Mortal Strike, Bloodthirst, Slam, Battle Shout, Demoralizing Shout, Victory Rush; Battle: Overpower, Rend, Execute; Defensive: Revenge, Shield Slam, Rend; Berserker: Whirlwind, Execute | Recommends for the stance you're in and never suggests swapping. Overpower, Revenge, Victory Rush, Execute and Shield Slam are offered when the game says they're usable. Execute is worth more the more rage you have. Battle Shout counts for its whole duration; Demoralizing Shout as the damage it prevents while the target lives. Off by default: Cleave, Thunder Clap. |
+| **Mage** | Frostbolt, Fireball, Arcane Missiles, Fire Blast, Scorch, Pyroblast, Arcane Wrath, Frostfire Bolt, Ice Lance, your wand | Casts your best bolt, weaving in Fire Blast or Ice Lance (they share a cooldown) and wanding when mana runs low. Presence of Mind and Missile Barrage are used when the game shows them. Off by default: Arcane Blast. AoE and close-range spells, Evocation, armors and shields are not modelled. |
 | **Shaman** | Lightning Bolt, Earth Shock, Flame Shock, Frost Shock, Stormstrike | The three shocks share one cooldown, so it picks the best shock for the slot. Off by default: Chain Lightning, Fire Nova. Weapon imbues, Lightning Shield and totems are not modelled. |
 
 Other classes load the addon but stay idle. The Warlock kit is the most complete; the other kits
@@ -138,13 +139,12 @@ symlinked addon folders.
 | `LiteRotation.toc` | Addon manifest. |
 | `Core.lua` | Namespace, safe reads of hidden values, settings, class kit registry, spellbook scan. |
 | `Tooltip.lua` | Parses damage from tooltip text. |
-| `Classes/*.lua` | One kit per class (Warlock, Paladin, Hunter, Druid, Warrior, Shaman): spell ranks, kinds and rules a tooltip can't express. |
+| `Classes/*.lua` | One kit per class (Warlock, Paladin, Hunter, Druid, Warrior, Shaman, Mage): spell ranks, kinds and rules a tooltip can't express. |
 | `Log.lua` | The decision log behind `/lrot log` and `/lrot why`. |
 | `State.lua` | Tracks casts, cooldowns, DoTs, mana and target lifetime; builds the snapshot for the simulation. |
 | `Sim.lua` | The look-ahead search and scoring (plain Lua, no game calls). |
 | `UI.lua` | The icon display. |
 | `Commands.lua` | The `/lrot` commands. |
-| `tools/release.py` | Builds the release zip and publishes GitHub releases (not shipped in the zip). |
 
 Adding a class means writing one `Classes/<Class>.lua` kit and listing it in `LiteRotation.toc`.
 
@@ -167,21 +167,13 @@ Commit with the environment active. Development happens in the private wowUtilit
 
 ## Releasing
 
-1. Bump `## Version` in `LiteRotation.toc` and add a `## <version>` section to `CHANGELOG.md`.
-2. Commit and push wowUtilities' `main`.
-3. Build and publish:
+Releases are made from the wowUtilities repository with its root `release.py`, which builds the zip and prepares a
+draft GitHub release on the public Glawster/LiteRotation (see wowUtilities' README):
 
 ```bash
-python3 tools/release.py                              # build .release/LiteRotation-v<version>.zip and list its files
-python3 tools/release.py --publish [--prerelease]     # release it on the public Glawster/LiteRotation
+./release.py LiteRotation              # build .release/LiteRotation-v<version>.zip and list its files
+./release.py LiteRotation --publish    # sync Glawster/LiteRotation and create a draft release there
 ```
-
-The zip holds the committed files minus dotfiles and everything `.pkgmeta` ignores; the release notes are the
-CHANGELOG section plus install steps. `--publish` copies this folder's committed files onto the public repository's
-`main` as one commit (a fast-forward; its history is kept), tags it `v<version>` there and creates the GitHub release
-on it. It also tags wowUtilities `LiteRotation-v<version>` to record which commit was released. It refuses to run
-with uncommitted changes, off `main`, out of step with `origin`, without a CHANGELOG section, or when either tag
-already exists. It needs the GitHub CLI (`gh`) logged in.
 
 ## Documentation
 
