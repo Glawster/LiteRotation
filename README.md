@@ -1,8 +1,17 @@
 # LiteRotation
 
-A light rotation helper for WoW Forever. It suggests your next spell by simulating a few casts ahead using only the
-spells you know, scored by the damage in their tooltips. Because it reads your spellbook, it adapts as you level and
-learn new spells or ranks, with no per-level priority lists to maintain.
+Three small tools for WoW Forever, in one addon:
+
+- **Rotation.** Suggests your next spell by simulating a few casts ahead using only the spells you know, scored by
+  the damage in their tooltips. Because it reads your spellbook, it adapts as you level and learn new spells or
+  ranks, with no per-level priority lists to maintain.
+- **Bag trim.** `/trash` deletes the least valuable item in your bags, with no confirmation, while keeping anything
+  you'd regret losing.
+- **Party quests.** `/qs` starts the game's Party Sync and shares quests the game will let you share. The other
+  player does not need LiteRotation to receive a share or to answer the Party Sync prompt.
+
+`/lrot` is the rotation. `/trash` (or `/bagtrim`) is the bag. `/qs` (or `/questsync`) is the party. Each keeps its
+own settings: `LiteRotationDB`, `BagTrimDB` and `QuestSyncDB`.
 
 It is meant for leveling. At level 60, a tuned priority helper such as Hekili Forever (which uses wowsims-derived
 priority lists) will do better, because it accounts for talents, procs and gear that a tooltip-based model ignores.
@@ -82,7 +91,9 @@ It shows while you have an attackable target that isn't dead. Use `/lrot unlock`
 | `/lrot probe` | Show which game values this client lets addons read; hidden ones print as SECRET. Useful for diagnosing bad mana or DoT tracking. |
 | `/lrot rescan` | Re-read your spells and tooltips. |
 
-Settings are saved per account in `LiteRotationDB`.
+Rotation settings are saved per account in `LiteRotationDB`. The keep list is `BagTrimDB`, and the quest toggles are
+`QuestSyncDB`. A keep list or quest toggles saved by the old separate addons stay in those addons' own files; this
+copy starts fresh.
 
 ### Spells that start turned off
 
@@ -96,6 +107,120 @@ for groups of mobs, and Shred. Turn any of them on with `/lrot toggle <spell>`.
 - Running out of mana too often: raise the mana weight, e.g. `/lrot mana 1.5`.
 - A spell never recommended: check `/lrot spells`; if it says its tooltip couldn't be read, the tooltip wording isn't
   understood yet.
+
+## Free a bag slot
+
+Frees a bag slot in one key press, for the moment your bags fill up out in the world.
+
+1. Type `/trash peek` to see what would go first, without deleting anything.
+2. Protect anything on that list you want to keep: type `/trash keep `, shift-click the items, and press Enter.
+3. Bind a key: Esc > Options > Keybindings > AddOns > LiteRotation > **Delete least valuable item**.
+4. When your bags are full, press the key (or type `/trash`). It prints what it deleted and what it was worth.
+
+| Command | What it does |
+|---|---|
+| `/trash` | Delete the least valuable item |
+| `/trash peek` | List the next five items `/trash` would delete, with their price and group, without deleting |
+| `/trash keep <items>` | Shift-click one or more items after `keep` to add each to the keep list |
+| `/trash remove <items>` | Shift-click one or more items after `remove` to take each off the keep list |
+| `/trash keep` | Show the keep list |
+| `/trash version` | Print the version the game loaded |
+
+The keep list is saved for your whole account, so an item kept on one character is kept on all of them. Adding an
+item that is already kept leaves it kept; only `/trash remove` takes it off.
+
+Each item's value is its vendor price times its stack size, so a full stack is worth more than one. Some kinds of
+item are worth keeping beyond their price, so their value is weighted up:
+
+| Group | Weight |
+|---|---|
+| Other items: gear, potions, scrolls, grey junk... | x1 |
+| Cooking ingredients (trade goods: meat) | x2 |
+| Food and drink | x3 |
+| Crafting materials (all other trade goods: cloth, leather, herbs, ore...) | x4 |
+
+The item with the lowest weighted value goes first. Crafting materials are kept over food, food over cooking
+ingredients, and all three over other items, but only while prices are close. For example, a Sharp Claw selling for
+45c counts as 180c, so it still goes before a green cape selling for 5s 28c.
+
+`/trash peek` shows what is next:
+
+```
+BagTrim next to go:
+BagTrim 1. [Sharp Claw] x1 (45c, crafting)
+BagTrim 2. [Light Hide] x1 (50c, crafting)
+BagTrim 3. [Boar Hunter's Cape] x1 (5s 28c, other)
+```
+
+Never deleted:
+
+- Items with no vendor price: the hearthstone, quest items, soul shards and keys
+- Quest items, class reagents (Ankh, Light Feather, runes...) and ammo
+- Epic or better items
+- Items on the keep list, and locked items
+- Anything in a special bag (soul bags, quivers, herb bags)
+
+Everything else can be deleted, including gear you might still want to wear or sell: check `/trash peek` first and
+keep what matters.
+
+Limits:
+
+- **It never runs by itself.** The game only lets an addon delete an item when you press a key, click, or type a
+  command, so a full bag is not emptied on its own.
+- **Not in combat.** `/trash` refuses to delete while you're in combat.
+- **Deleted is gone.** There's no undo, and no confirmation by design.
+- **Groups come from the game's item categories.** If `/trash peek` puts an item in the wrong group, please
+  [open an issue](https://github.com/Glawster/LiteRotation/issues) naming the item.
+
+## Party quests
+
+Keeps a party on the same quests. Party Sync and Share Quest are the game's own tools. Someone without LiteRotation
+still gets the normal share window and the normal Party Sync prompt.
+
+1. Join a party.
+2. Type `/qs sync` to ask for Party Sync. Everyone else confirms on the game's prompt. While it is on, the party
+   works from the quests of whoever is furthest behind.
+3. Accept a quest. LiteRotation offers it to the party when the game allows a share. With auto-accept left on, a
+   player who also has LiteRotation takes it. Anyone else gets the normal accept window.
+4. Type `/qs` to see which of your quests someone is still missing. `/qs share` sends those.
+
+| Command | What it does |
+|---|---|
+| `/qs` | Party Sync, and which of your quests someone is missing |
+| `/qs share` | Share every quest someone lacks, one a second apart |
+| `/qs share <quest>` | Share one quest. A title fragment or a quest id |
+| `/qs next` | Share the next missing quest |
+| `/qs sync` | Ask the party to start Party Sync |
+| `/qs stop` | Ask to turn Party Sync off |
+| `/qs auto` | Show auto-share, auto-accept and auto-join |
+| `/qs auto share on\|off` | Offer a quest to the party when you accept it (on) |
+| `/qs auto accept on\|off` | Take a quest a player shares with you (on) |
+| `/qs auto join on\|off` | Answer a Party Sync request for you (off) |
+| `/qs version` | Print the version the game loaded |
+
+The key binding **Share next quest** is under Esc > Options > Keybindings > AddOns > LiteRotation. Each press shares
+one quest.
+
+Sharing is `C_QuestLog.IsPushableQuest` and `QuestLogPushQuest`, the same call as the Share Quest button. Who already
+has a quest comes from `C_QuestLog.IsUnitOnQuest`. Party Sync is `C_QuestSession`. LiteRotation does not keep a
+second quest log and does not pass quests through its own chat channel.
+
+Auto-accept runs only when the quest window's giver is a player. Talking to an NPC, or using a quest item, still
+opens the normal window.
+
+Limits:
+
+- **The game chooses what can be shared.** Quests started from an item, and anything else it marks as not shareable,
+  are skipped. The other player still has to be allowed to take it: level, prerequisites, and not having done it.
+- **One accept window.** Shares go out one a second so a second offer does not replace the first. If the client
+  refuses a follow-up share, type `/qs share` again or use the key binding.
+- **You can only see your own log.** For each quest you have, the addon can ask whether a party member is on it. It
+  cannot list quests that only they have. Ask them to share, or turn Party Sync on.
+- **Party Sync is the game's mode.** It needs a party, not a raid. The game also refuses it in combat, on a class
+  trial, and when someone has not finished the starting quests. While it is on, your log follows the furthest-behind
+  member. `/qs stop` asks the game to end it. Auto-join is off so that prompt stays yours.
+- **Someone without the addon shares from the quest log.** They do not get `/qs share` or an automatic offer when
+  they accept a quest. A share they send with the Share Quest button still arrives as a normal player share.
 
 ## Installation
 
@@ -145,6 +270,13 @@ symlinked addon folders.
 | `Sim.lua` | The look-ahead search and scoring (plain Lua, no game calls). |
 | `UI.lua` | The icon display. |
 | `Commands.lua` | The `/lrot` commands. |
+| `Bindings.xml` | Key bindings: delete the least valuable item, and share the next quest. |
+| `BagTrim/Core.lua` | Finds the least valuable bag item and deletes it. |
+| `BagTrim/Commands.lua` | The `/trash` commands. |
+| `QuestSync/Plan.lua` | Which quests to share. Plain Lua, no game calls. |
+| `QuestSync/Core.lua` | Asks the game for Party Sync and Share Quest. |
+| `QuestSync/Events.lua` | Forwards quest and party events. |
+| `QuestSync/Commands.lua` | The `/qs` commands. |
 
 Adding a class means writing one `Classes/<Class>.lua` kit and listing it in `LiteRotation.toc`.
 

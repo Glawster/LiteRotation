@@ -1,10 +1,10 @@
 ## Interface: 16001
 ## Title: LiteRotation
-## Notes: A light rotation helper: simulates a few casts ahead using only the spells you know, scored by their tooltip damage.
+## Notes: Rotation help, a one-key bag trim, and party quest sharing, using the spells you know and the game's own quest tools.
 ## Author: Glawster
-## Version: 0.6.0
+## Version: 0.7.0
 ## Category: Combat
-## SavedVariables: LiteRotationDB
+## SavedVariables: LiteRotationDB, BagTrimDB, QuestSyncDB
 
 Core.lua
 Tooltip.lua
@@ -20,3 +20,9 @@ Sim.lua
 Log.lua
 UI.lua
 Commands.lua
+BagTrim\Core.lua
+BagTrim\Commands.lua
+QuestSync\Plan.lua
+QuestSync\Core.lua
+QuestSync\Events.lua
+QuestSync\Commands.lua

@@ -1,0 +1,8 @@
+<Bindings>
+	<Binding name="BAGTRIM_DELETE" header="BAGTRIM" category="ADDONS">
+		BagTrim.DeleteCheapest()
+	</Binding>
+	<Binding name="QUESTSYNC_SHARE" header="QUESTSYNC" category="ADDONS">
+		QuestSync.shareNext()
+	</Binding>
+</Bindings>

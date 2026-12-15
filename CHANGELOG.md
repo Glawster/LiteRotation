@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.0 - 2026-12-15
+
+- Bag trim and party quests now live in LiteRotation. `/trash` frees a bag slot; `/qs` starts Party Sync and shares
+  quests the game will share. The old BagTrim and QuestSync addons are retired.
+- `/lrot`, `/trash` and `/qs` keep their own commands. Delete least valuable item and Share next quest stay the same
+  key bindings.
+- A keep list or quest toggles saved by the separate addons are not copied across. Set them again here.
+
 ## 0.6.0 - 2026-12-12
 
 - Mage kit: Frostbolt, Fireball, Arcane Missiles, Fire Blast, Scorch,

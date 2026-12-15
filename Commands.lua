@@ -240,7 +240,7 @@ SlashCmdList.LITEROTATION = function(msg)
         Print("version %s.", addonVersion() or "unknown")
     else
         Print(
-            "commands: lock, unlock, center, scale <n>, spells, log [on|off], why, toggle <spell>, ttl [class] <sec>, mana <w>, health <w>, depth <n>, probe, rescan, version"
+            "commands: lock, unlock, center, scale <n>, spells, log [on|off], why, toggle <spell>, ttl [class] <sec>, mana <w>, health <w>, depth <n>, probe, rescan, version. Bag slot: /trash. Party quests: /qs."
         )
     end
 end
