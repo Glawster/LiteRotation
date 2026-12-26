@@ -1,5 +1,5 @@
 -- BagTrim slash commands and key binding labels.
---   /trash               delete the least valuable item
+--   /trash               delete the least valuable item, then show what is next
 --   /trash peek          show the next few items /trash would delete, without deleting
 --   /trash keep <items>  shift-click one or more items in: adds each to the keep list (never deleted)
 --   /trash remove <items> takes each item off the keep list
@@ -10,19 +10,6 @@ local BT = BagTrim
 
 BINDING_HEADER_BAGTRIM = "BagTrim"
 BINDING_NAME_BAGTRIM_DELETE = "Delete least valuable item"
-
-local function Peek()
-    local list = BT.Candidates()
-    if #list == 0 then
-        BT.Print("nothing safe to delete.")
-        return
-    end
-    BT.Print("next to go:")
-    for i = 1, math.min(5, #list) do
-        local c = list[i]
-        BT.Print(("%d. %s x%d (%s, %s)"):format(i, c.link, c.count, BT.Money(c.value), BT.TIER_NAMES[c.tier]))
-    end
-end
 
 -- Item IDs named in the text: every shift-clicked link, or else plain numbers. Each ID once, in order.
 local function ItemIDs(text)
@@ -99,7 +86,7 @@ SlashCmdList["BAGTRIM"] = function(msg)
     if cmd == "" then
         BT.DeleteCheapest()
     elseif cmd == "peek" then
-        Peek()
+        BT.Peek()
     elseif cmd == "keep" then
         SetKept(rest, true)
     elseif cmd == "remove" then

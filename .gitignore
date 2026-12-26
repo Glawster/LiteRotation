@@ -1,6 +1,0 @@
-# packaging output
-.release/
-*.zip
-# local Lua tooling
-.luarocks/
-lua_modules/

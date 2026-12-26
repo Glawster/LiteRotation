@@ -1,8 +1,0 @@
-{
-   // OMP-MANAGED-BEGIN
-   "Lua.runtime.version": "Lua 5.1",
-   "Lua.workspace.checkThirdParty": false,
-   "Lua.diagnostics.disable": ["undefined-global"],
-   "files.associations": { "*.toc": "ini" }
-   // OMP-MANAGED-END
-}

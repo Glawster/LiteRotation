@@ -704,6 +704,9 @@ function LR:Tick()
 end
 
 function LR:StartState()
+    if self.UsesRotation and not self:UsesRotation() then
+        return
+    end
     for ev in pairs(events) do
         pcall(driver.RegisterEvent, driver, ev)
     end

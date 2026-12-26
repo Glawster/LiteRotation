@@ -5,4 +5,7 @@
 	<Binding name="QUESTSYNC_SHARE" header="QUESTSYNC" category="ADDONS">
 		QuestSync.shareNext()
 	</Binding>
+	<Binding name="QUESTSYNC_CLEAN" category="ADDONS">
+		QuestSync.clean()
+	</Binding>
 </Bindings>

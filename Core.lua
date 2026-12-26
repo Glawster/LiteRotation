@@ -10,6 +10,15 @@ local LR = {}
 ns.LR = LR
 _G.LiteRotation = LR -- for /dump and debugging
 
+-- The repository copy is Forever. deploy.py rewrites this for the client it copies into,
+-- and rewrites ## Interface in that copy so the game will load it.
+-- Retail already guides the rotation, so that copy skips the icon and the simulator. /qs and /trash still run.
+LR.client = "forever" -- deploy:client
+
+function LR:UsesRotation()
+    return self.client ~= "retail"
+end
+
 LR.kits = {}
 
 ---------------------------------------------------------------------------------------------------------------------
@@ -250,6 +259,9 @@ boot:SetScript("OnEvent", function(_, event, name)
         fill(LiteRotationDB, LR.defaults)
         LR.db = LiteRotationDB
     elseif event == "PLAYER_LOGIN" then
+        if not LR:UsesRotation() then
+            return
+        end
         local _, class = UnitClass("player")
         LR.class = class
         LR.kit = LR.kits[class]

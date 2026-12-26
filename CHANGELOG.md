@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.1.1 - 2026-12-26
+
+- No changes since 1.0. The number moves with the other addons in this set.
+
+## 1.1 - 2026-12-26
+
+- No changes since 1.0. The number moves with the other addons in this set.
+
+## 1.0 - 2026-12-26
+
+- `/qs clean` frees one quest-log slot. Grey quests go first, then PvP, profession, dungeons, zones you name, quests
+  in other zones, then green, yellow, orange and red. A quest that is ready to hand in stays in the log.
+- `/qs order` shows that list. `/qs order pvp down` moves a group later. `/qs order reset` restores the starting order.
+- `/qs zone The Barrens` adds a zone to drop. `/qs zone remove The Barrens` takes it off.
+- **Free a quest slot** is the key binding.
+- `/qs peek` lists the quests in each drop group and marks the ones `/qs clean` would drop. It also counts
+  the quests it keeps and why. Nothing is abandoned.
+- `/trash` never deletes profession tools: enchanting rods, mining picks, skinning knives, blacksmith hammers,
+  engineering tools, the Philosopher's Stone and fishing poles.
+- `/qs` shows how many quests are in the log and how many slots are free. `/trash` and `/trash peek` show bag slots used and free.
+- After `/trash` deletes an item, it lists what is next, the same list as `/trash peek`.
+- The bag space line counts the slot just freed. The bag can still report that slot as full for a moment.
+- On retail the game guides the rotation, so this copy shows no spell icon and does not run the simulator. `/qs` and `/trash` stay. `/lrot` says so.
+
 ## 0.7.0 - 2026-12-15
 
 - Bag trim and party quests now live in LiteRotation. `/trash` frees a bag slot; `/qs` starts Party Sync and shares

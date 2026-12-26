@@ -177,6 +177,15 @@ end
 
 SLASH_LITEROTATION1 = "/lrot"
 SlashCmdList.LITEROTATION = function(msg)
+    -- UsesRotation is set in Core.lua. A test that loads only this file has no retail copy.
+    if LR.UsesRotation and not LR:UsesRotation() then
+        local cmd = msg:lower():match("^%s*(%S*)")
+        if cmd == "version" then
+            Print("version %s.", addonVersion() or "unknown")
+        end
+        Print("On retail the game guides the rotation. Quest log: /qs. Bags: /trash.")
+        return
+    end
     local cmd, a, b = msg:lower():match("^%s*(%S*)%s*(%S*)%s*(%S*)")
     local db = LR.db
     if cmd == "lock" then

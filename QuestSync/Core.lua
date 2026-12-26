@@ -55,6 +55,10 @@ function QS.db()
             QuestSyncDB[key] = value
         end
     end
+    if type(QuestSyncDB.zones) ~= "table" then
+        QuestSyncDB.zones = {}
+    end
+    QuestSyncDB.dropOrder = Plan.normalizeOrder(QuestSyncDB.dropOrder)
     return QuestSyncDB
 end
 
@@ -167,33 +171,381 @@ local function restoreHeaders(titles)
     end
 end
 
+--- tagID, tagName, tradeskillLineID. Forever returns a table; older clients return those as separate values.
+local function questTag(questID)
+    local fn = C_QuestLog and C_QuestLog.GetQuestTagInfo
+    if type(fn) ~= "function" then
+        fn = GetQuestTagInfo
+    end
+    if type(fn) ~= "function" then
+        return nil, nil, nil
+    end
+    local ok, first, tagName, _, _, _, tradeskill = pcall(fn, questID)
+    if not ok or issecret(first) then
+        return nil, nil, nil
+    end
+    if type(first) == "table" then
+        return plain(field(first, "tagID")), plain(field(first, "tagName")), plain(field(first, "tradeskillLineID"))
+    end
+    return plain(first), plain(tagName), plain(tradeskill)
+end
+
+--- true when any objective has progress, false when the log listed them and none have, nil when the log is unreadable.
+local function questProgress(questID)
+    local fn = C_QuestLog and C_QuestLog.GetQuestObjectives
+    if type(fn) ~= "function" then
+        fn = GetQuestObjectives
+    end
+    if type(fn) ~= "function" then
+        return nil
+    end
+    local ok, objectives = pcall(fn, questID)
+    if not ok or issecret(objectives) or type(objectives) ~= "table" then
+        return nil
+    end
+    for _, objective in ipairs(objectives) do
+        if type(objective) == "table" and not issecret(objective) then
+            if plain(field(objective, "finished")) == true then
+                return true
+            end
+            local done = plain(field(objective, "numFulfilled"))
+            if type(done) == "number" and done > 0 then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+local function partyOnQuest(questID, members)
+    for _, member in ipairs(members) do
+        if QS.memberOnQuest(member.unit, questID) == true then
+            return true
+        end
+    end
+    return false
+end
+
+local function logLevel(info)
+    -- difficultyLevel is what the log colours by. level is the fallback when that is missing.
+    local level = field(info, "difficultyLevel")
+    if type(level) ~= "number" or level <= 0 then
+        level = field(info, "level")
+    end
+    return level
+end
+
+local function questRecord(questID, title, level, zone, members)
+    local tagID, tagName, tradeskill = questTag(questID)
+    local enumTags = type(Enum) == "table" and Enum.QuestTag or nil
+    local flags = Plan.tagFlags(tagID, tagName, tradeskill, enumTags)
+    return {
+        questID = questID,
+        title = title,
+        level = level,
+        zone = zone,
+        pushable = QS.read(C_QuestLog.IsPushableQuest, questID) == true,
+        trivial = QS.read(C_QuestLog.IsQuestTrivial, questID) == true,
+        complete = QS.read(C_QuestLog.IsComplete, questID) == true,
+        canAbandon = QS.read(C_QuestLog.CanAbandonQuest, questID),
+        progress = questProgress(questID),
+        partyOn = partyOnQuest(questID, members),
+        pvp = flags.pvp,
+        profession = flags.profession,
+        instance = flags.instance,
+        legendary = flags.legendary,
+    }
+end
+
 function QS.quests()
     if type(C_QuestLog) ~= "table" then
         return {}
     end
     local collapsed = expandHeaders()
-    local list = {}
+    local list, zone = {}, nil
+    local members = QS.partyMembers()
     local num = QS.read(C_QuestLog.GetNumQuestLogEntries) or 0
     for index = 1, num do
         local info = QS.read(C_QuestLog.GetInfo, index)
+        -- A header's title is the zone for the quests that follow it.
+        if field(info, "isHeader") and not field(info, "isHidden") then
+            local header = field(info, "title")
+            if type(header) == "string" and header ~= "" then
+                zone = header
+            end
+        end
         local questID = field(info, "questID")
         local title = field(info, "title")
-        -- Headers, hidden tracking quests and world quests are not things you hand to a party.
+        -- Headers, hidden tracking quests and world quests are not things you hand to a party or drop from the log.
         local skip = field(info, "isHeader")
             or field(info, "isHidden")
             or field(info, "isTask")
             or field(info, "isBounty")
             or field(info, "isInternalOnly")
         if questID and questID > 0 and title and not skip then
-            list[#list + 1] = {
-                questID = questID,
-                title = title,
-                pushable = QS.read(C_QuestLog.IsPushableQuest, questID) == true,
-            }
+            list[#list + 1] = questRecord(questID, title, logLevel(info), zone, members)
         end
     end
     restoreHeaders(collapsed)
     return list
+end
+
+--- How many levels below the player a quest stays green. Past that, the log shows it grey.
+function QS.greenRange()
+    local range = QS.read(C_QuestLog and C_QuestLog.GetTrivialRange)
+    if type(range) ~= "number" then
+        range = QS.read(GetQuestGreenRange)
+    end
+    return range
+end
+
+function QS.playerLevel()
+    return QS.read(UnitLevel, "player")
+end
+
+--- The zone the player is standing in. The map name is the fallback when the zone text is hidden.
+function QS.currentZone()
+    local zone = QS.read(GetZoneText)
+    if type(zone) == "string" and zone ~= "" then
+        return zone
+    end
+    if type(C_Map) ~= "table" then
+        return nil
+    end
+    local mapID = QS.read(C_Map.GetBestMapForUnit, "player")
+    local info = mapID and QS.read(C_Map.GetMapInfo, mapID) or nil
+    local name = field(info, "name")
+    if type(name) == "string" and name ~= "" then
+        return name
+    end
+    return nil
+end
+
+function QS.questCap()
+    return QS.read(C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept)
+end
+
+--- "12 of 35 quests, 23 slots free." The cap is omitted when the client does not report one.
+function QS.spaceText(count, cap)
+    count = type(count) == "number" and count or 0
+    if type(cap) ~= "number" or cap < 1 then
+        return ("%d %s."):format(count, count == 1 and "quest" or "quests")
+    end
+    local free = cap - count
+    if free < 0 then
+        free = 0
+    end
+    return ("%d of %d quests, %d %s free."):format(count, cap, free, free == 1 and "slot" or "slots")
+end
+
+local function dropLine(quest)
+    local parts = { quest.title or "quest" }
+    if type(quest.level) == "number" and quest.level > 0 then
+        parts[#parts + 1] = ("level %d"):format(quest.level)
+    end
+    parts[#parts + 1] = Plan.kindLabel(quest.reason)
+    return table.concat(parts, ", ")
+end
+
+local function peekText(quest)
+    local title = quest.title or "quest"
+    if type(quest.level) == "number" and quest.level > 0 then
+        return ("%s, level %d"):format(title, quest.level)
+    end
+    return title
+end
+
+--- List every drop group, and which quests /qs clean would take. Nothing is abandoned.
+function QS.peek()
+    local quests = QS.quests()
+    local cap = QS.questCap()
+    local need = Plan.slotsNeeded(#quests, cap)
+    QS.chat(QS.spaceText(#quests, cap))
+    local ctx = {
+        playerLevel = QS.playerLevel(),
+        greenRange = QS.greenRange(),
+        zones = QS.db().zones,
+        currentZone = QS.currentZone(),
+    }
+    local groups = Plan.dropGroups(quests, ctx, QS.db().dropOrder)
+    local keptText = Plan.keptText(Plan.keptReasons(quests, ctx))
+    if #groups == 0 then
+        QS.chat("nothing is safe to drop.")
+        if keptText then
+            QS.chat("%s", keptText)
+        end
+        return
+    end
+    if need < 1 then
+        QS.chat("the quest log has room, so /qs clean would drop nothing now. When it is full, these go first:")
+    else
+        QS.chat("/qs clean would drop the first %d.", need)
+    end
+    local rank = 0
+    for _, group in ipairs(groups) do
+        local count = #group.quests
+        QS.chat("%s: %d %s", Plan.kindLabel(group.kind), count, count == 1 and "quest" or "quests")
+        for _, quest in ipairs(group.quests) do
+            rank = rank + 1
+            local prefix = (need >= 1 and rank <= need) and "next. " or ""
+            QS.chat("  %s%s", prefix, peekText(quest))
+        end
+    end
+    if keptText then
+        QS.chat("%s", keptText)
+    end
+end
+
+--- Select the quest, mark it, then abandon it. All three run in the calling key press.
+function QS.abandonQuest(questID)
+    if type(C_QuestLog) ~= "table" or type(C_QuestLog.SetSelectedQuest) ~= "function" then
+        return false
+    end
+    if not pcall(C_QuestLog.SetSelectedQuest, questID) then
+        return false
+    end
+    local mark = C_QuestLog.SetAbandonQuest or SetAbandonQuest
+    if type(mark) ~= "function" or not pcall(mark) then
+        return false
+    end
+    local abandon = C_QuestLog.AbandonQuest or AbandonQuest
+    if type(abandon) ~= "function" then
+        return false
+    end
+    return pcall(abandon)
+end
+
+--- Free one quest-log slot, walking the player's drop order. A log that already has room is left alone.
+function QS.clean()
+    local quests = QS.quests()
+    local cap = QS.questCap()
+    local need = Plan.slotsNeeded(#quests, cap)
+    if need < 1 then
+        QS.chat("the quest log has room.")
+        return
+    end
+    if type(cap) ~= "number" then
+        QS.chat("could not read how full the log is, so this frees one slot.")
+    end
+    local ctx = {
+        playerLevel = QS.playerLevel(),
+        greenRange = QS.greenRange(),
+        zones = QS.db().zones,
+        currentZone = QS.currentZone(),
+    }
+    local drop, kept = Plan.questsToFree(quests, ctx, QS.db().dropOrder, need)
+    if #drop == 0 then
+        QS.chat("nothing else is safe to drop.")
+        return
+    end
+    local dropped = 0
+    for _, quest in ipairs(drop) do
+        if not QS.abandonQuest(quest.questID) then
+            QS.chat("the game refused to drop %s. Run /qs clean again.", quest.title)
+            return
+        end
+        dropped = dropped + 1
+        QS.chat("dropped %s.", dropLine(quest))
+    end
+    if kept > 0 then
+        QS.chat("left %d ready to hand in.", kept)
+    end
+    if dropped < need then
+        QS.chat("the log is still full.")
+    end
+end
+
+function QS.showOrder()
+    local parts = {}
+    for index, kind in ipairs(QS.db().dropOrder) do
+        parts[#parts + 1] = ("%d %s"):format(index, kind)
+    end
+    QS.chat("drop order: %s.", table.concat(parts, ", "))
+    QS.chat("/qs order pvp down moves a group. /qs order reset restores the starting order.")
+end
+
+function QS.orderCommand(rest)
+    rest = type(rest) == "string" and rest:match("^%s*(.-)%s*$") or ""
+    if rest == "" then
+        QS.showOrder()
+        return
+    end
+    if rest:lower() == "reset" then
+        QS.db().dropOrder = Plan.defaultOrder()
+        QS.chat("drop order reset.")
+        QS.showOrder()
+        return
+    end
+    local name, where = rest:match("^(%S+)%s+(%S+)$")
+    if not name then
+        QS.chat("use /qs order pvp down, /qs order pvp 8, or /qs order reset.")
+        return
+    end
+    local position = tonumber(where)
+    if position then
+        where = position
+    else
+        where = where:lower()
+    end
+    local updated, result = Plan.moveKind(QS.db().dropOrder, name, where)
+    QS.db().dropOrder = updated
+    if result == "unknown" then
+        QS.chat("unknown group %s. Groups: %s.", name, table.concat(Plan.defaultOrder(), ", "))
+        return
+    end
+    if result == "bad" then
+        QS.chat("move a group up, down, or to a number. /qs order pvp down.")
+        return
+    end
+    QS.showOrder()
+end
+
+function QS.showZones()
+    local zones = QS.db().zones
+    if #zones == 0 then
+        QS.chat("no zones on the drop list. /qs zone The Barrens adds one.")
+        return
+    end
+    QS.chat("zones to drop: %s.", table.concat(zones, ", "))
+    QS.chat("/qs zone remove The Barrens takes one off.")
+end
+
+function QS.zoneCommand(rest)
+    rest = type(rest) == "string" and rest:match("^%s*(.-)%s*$") or ""
+    if rest == "" then
+        QS.showZones()
+        return
+    end
+    local action, name = rest:match("^(%S+)%s+(.-)%s*$")
+    action = action and action:lower() or ""
+    if action ~= "add" and action ~= "remove" then
+        action, name = "add", rest
+    end
+    if not name or name:match("^%s*(.-)%s*$") == "" then
+        QS.chat("name the zone, for example /qs zone The Barrens.")
+        return
+    end
+    name = name:match("^%s*(.-)%s*$")
+    local zones = QS.db().zones
+    if action == "remove" then
+        local updated, result = Plan.removeZone(zones, name)
+        QS.db().zones = updated
+        if result == "ok" then
+            QS.chat("removed %s from the drop list.", name)
+        elseif result == "many" then
+            QS.chat("%s matches more than one zone. /qs zone lists them.", name)
+        else
+            QS.chat("%s is not on the drop list.", name)
+        end
+        return
+    end
+    local updated, result = Plan.addZone(zones, name)
+    QS.db().zones = updated
+    if result == "ok" then
+        QS.chat("will drop quests in %s when the log is full.", name)
+    else
+        QS.chat("%s is already on the drop list.", name)
+    end
 end
 
 --- true, false, or nil when the client will not say. nil is not the same as "they don't have it".
@@ -580,6 +932,7 @@ local SESSION_LINE = {
 
 function QS.status()
     local saved = QS.db()
+    QS.chat(QS.spaceText(#QS.quests(), QS.questCap()))
     QS.chat(
         "%s. Auto-share %s, auto-accept %s, auto-join %s.",
         SESSION_LINE[QS.sessionState()] or "Party Sync is off",

@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: LiteRotation
-## Notes: Rotation help, a one-key bag trim, and party quest sharing, using the spells you know and the game's own quest tools.
+## Notes: Next-spell help on Forever, a one-key bag trim, and party quest sharing, using the spells you know and the game's own quest tools.
 ## Author: Glawster
-## Version: 0.7.0
+## Version: 1.1.1
 ## Category: Combat
 ## SavedVariables: LiteRotationDB, BagTrimDB, QuestSyncDB
 

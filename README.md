@@ -13,6 +13,29 @@ Three small tools for WoW Forever, in one addon:
 `/lrot` is the rotation. `/trash` (or `/bagtrim`) is the bag. `/qs` (or `/questsync`) is the party. Each keeps its
 own settings: `LiteRotationDB`, `BagTrimDB` and `QuestSyncDB`.
 
+On retail the game guides the rotation. That copy shows no spell icon. `/qs` and `/trash` work the same on both
+clients, and `/lrot` on retail says the game is guiding.
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `/lrot unlock` | Drag the rotation icon. `/lrot lock` fixes it in place. |
+| `/lrot spells` | Show the spells the rotation can see, and which are turned off. |
+| `/lrot toggle <spell>` | Turn one of those spells on or off, for example `/lrot toggle death_coil`. |
+| `/trash peek` | Show free bag slots, and the next items `/trash` would delete, without deleting anything. |
+| `/trash` | Delete the least valuable item, then show bag space and what is next. |
+| `/trash keep` | Show the keep list. Type `/trash keep` and shift-click items to protect them. |
+| `/qs` | Show how full the quest log is, whether Party Sync is on, and which quests someone is missing. |
+| `/qs sync` | Ask the party to start Party Sync. `/qs stop` asks to turn it off. |
+| `/qs share` | Share every quest someone in the party lacks. |
+| `/qs clean` | Free one quest-log slot. Grey quests go first. Quests ready to hand in stay. |
+| `/qs peek` | Show what each drop group would abandon. Nothing is dropped. |
+| `/qs order` | Show the drop order. `/qs order pvp down` moves a group later. |
+| `/qs zone` | List zones to drop. `/qs zone The Barrens` adds one. |
+
+The full lists are under [Commands](#commands), [Free a bag slot](#free-a-bag-slot) and [Party quests](#party-quests).
+
 It is meant for leveling. At level 60, a tuned priority helper such as Hekili Forever (which uses wowsims-derived
 priority lists) will do better, because it accounts for talents, procs and gear that a tooltip-based model ignores.
 
@@ -115,12 +138,12 @@ Frees a bag slot in one key press, for the moment your bags fill up out in the w
 1. Type `/trash peek` to see what would go first, without deleting anything.
 2. Protect anything on that list you want to keep: type `/trash keep `, shift-click the items, and press Enter.
 3. Bind a key: Esc > Options > Keybindings > AddOns > LiteRotation > **Delete least valuable item**.
-4. When your bags are full, press the key (or type `/trash`). It prints what it deleted and what it was worth.
+4. When your bags are full, press the key (or type `/trash`). It prints what it deleted, how full the bags are, and the next items.
 
 | Command | What it does |
 |---|---|
-| `/trash` | Delete the least valuable item |
-| `/trash peek` | List the next five items `/trash` would delete, with their price and group, without deleting |
+| `/trash` | Delete the least valuable item, then show bag slots used and free, and the next items |
+| `/trash peek` | Show bag slots used and free, then the next five items `/trash` would delete |
 | `/trash keep <items>` | Shift-click one or more items after `keep` to add each to the keep list |
 | `/trash remove <items>` | Shift-click one or more items after `remove` to take each off the keep list |
 | `/trash keep` | Show the keep list |
@@ -156,6 +179,8 @@ Never deleted:
 
 - Items with no vendor price: the hearthstone, quest items, soul shards and keys
 - Quest items, class reagents (Ankh, Light Feather, runes...) and ammo
+- Profession tools: enchanting rods, mining picks, skinning knives, blacksmith hammers, engineering tools, the
+  Philosopher's Stone and fishing poles
 - Epic or better items
 - Items on the keep list, and locked items
 - Anything in a special bag (soul bags, quivers, herb bags)
@@ -186,20 +211,47 @@ still gets the normal share window and the normal Party Sync prompt.
 
 | Command | What it does |
 |---|---|
-| `/qs` | Party Sync, and which of your quests someone is missing |
+| `/qs` | Quest log space, Party Sync, and which of your quests someone is missing |
 | `/qs share` | Share every quest someone lacks, one a second apart |
 | `/qs share <quest>` | Share one quest. A title fragment or a quest id |
 | `/qs next` | Share the next missing quest |
 | `/qs sync` | Ask the party to start Party Sync |
 | `/qs stop` | Ask to turn Party Sync off |
+| `/qs clean` | Free one quest-log slot, using the drop order |
+| `/qs peek` | Show the quests in each drop group. The first ones are what `/qs clean` would drop. Also counts the quests it keeps, and why |
+| `/qs zone` | List zones to drop |
+| `/qs zone <name>` | Drop quests under that quest-log zone when cleaning |
+| `/qs zone remove <name>` | Take a zone off that list |
+| `/qs order` | Show the drop order |
+| `/qs order <group> up\|down` | Move a group earlier or later, for example `/qs order pvp down` |
+| `/qs order <group> <place>` | Move a group to that place, for example `/qs order pvp 8` |
+| `/qs order reset` | Restore the starting drop order |
 | `/qs auto` | Show auto-share, auto-accept and auto-join |
 | `/qs auto share on\|off` | Offer a quest to the party when you accept it (on) |
 | `/qs auto accept on\|off` | Take a quest a player shares with you (on) |
 | `/qs auto join on\|off` | Answer a Party Sync request for you (off) |
 | `/qs version` | Print the version the game loaded |
 
-The key binding **Share next quest** is under Esc > Options > Keybindings > AddOns > LiteRotation. Each press shares
-one quest.
+The key bindings **Share next quest** and **Free a quest slot** are under Esc > Options > Keybindings > AddOns >
+LiteRotation. Share sends one quest per press. Free a quest slot runs `/qs clean`.
+
+When the quest log is full, `/qs clean` drops quests until one slot is free. The starting order is:
+
+1. Grey, including a quest you have already started. A quest is grey when the game calls it trivial, or when its
+   level is further below you than the game's green range.
+2. PvP.
+3. Profession.
+4. Dungeon, raid, scenario and delve.
+5. A zone you named with `/qs zone`. The name is matched against the zone heading in your quest log.
+6. A quest outside your current zone with nothing done on it yet.
+7. Green, then yellow, then orange, then red. Orange is a quest a few levels above you.
+
+Each quest sits in the first group that fits. A green PvP quest stays in PvP, so `/qs order pvp down` drops that
+quest later. `/qs order reset` puts the list back. Within a group, the lowest level quest goes first.
+
+A finished quest that is waiting to be handed in stays. A legendary quest stays, and so does a quest someone in your
+party is on, and a quest you have made progress on. Grey quests are still dropped after you have made progress on
+them. There is no undo.
 
 Sharing is `C_QuestLog.IsPushableQuest` and `QuestLogPushQuest`, the same call as the Share Quest button. Who already
 has a quest comes from `C_QuestLog.IsUnitOnQuest`. Party Sync is `C_QuestSession`. LiteRotation does not keep a
@@ -224,28 +276,20 @@ Limits:
 
 ## Installation
 
-1. Download `LiteRotation-v<version>.zip` from the
-   [latest release](https://github.com/Glawster/LiteRotation/releases).
-2. Extract it into `World of Warcraft/_forever_/Interface/AddOns/`, so you end up with
+1. Download the zip for your client from the
+   [latest release](https://github.com/Glawster/LiteRotation/releases): `LiteRotation-v<version>-forever.zip` or
+   `LiteRotation-v<version>-retail.zip`.
+2. Extract it into `World of Warcraft/_forever_/Interface/AddOns/` or `_retail_/Interface/AddOns/`, so you end up with
    `.../AddOns/LiteRotation/LiteRotation.toc`.
 3. Restart the game (it only looks for new addons at startup) and check that LiteRotation is enabled in the AddOns
    list at character select.
 
-LiteRotation is for WoW Forever (Interface 16001) and is an early release: the Warlock kit is the most tested, and
-the other classes depend on tooltip wording that may differ on Forever. Run `/lrot spells` first, and please
+The Forever copy suggests your next spell. The retail copy leaves that to the game's rotation guide and keeps the
+bag and quest commands.
+
+The Forever rotation is an early release: the Warlock kit is the most tested, and the other classes depend on
+tooltip wording that may differ on Forever. Run `/lrot spells` first, and please
 [open an issue](https://github.com/Glawster/LiteRotation/issues) with its output if a spell is listed as skipped.
-
-### From source
-
-LiteRotation's source lives in the `LiteRotation/` folder of the wowUtilities repository, which holds the author's
-addons and a deploy script. Edit it there, then copy it into the game with:
-
-```bash
-./deploy.py LiteRotation      # from the wowUtilities root; the _forever_ flag file sends it to the Forever client
-```
-
-`/reload` in game after a deploy. Don't symlink the folder into AddOns instead: under Wine the client doesn't list
-symlinked addon folders.
 
 ## Known limits
 
@@ -280,48 +324,9 @@ symlinked addon folders.
 
 Adding a class means writing one `Classes/<Class>.lua` kit and listing it in `LiteRotation.toc`.
 
-## Development setup
+## Changelog
 
-The repository follows the OMP WoW addon standard
-([documentation/wowAddon.md](documentation/wowAddon.md)). Lint and formatting
-run as pre-commit hooks from the `wow` Conda environment:
-
-```bash
-conda env update -n wow -f LiteRotationEnvironment.yml
-conda activate wow
-luarocks install luacheck
-pre-commit install
-pre-commit run --all-files    # lint and format everything
-```
-
-Commit with the environment active. Development happens in the private wowUtilities repository
-(`~/Source/wowUtilities/LiteRotation`); `./deploy.py LiteRotation` there copies it into the AddOns folder.
-
-## Releasing
-
-Releases are made from the wowUtilities repository with its root `release.py`, which builds the zip and prepares a
-draft GitHub release on the public Glawster/LiteRotation (see wowUtilities' README):
-
-```bash
-./release.py LiteRotation              # build .release/LiteRotation-v<version>.zip and list its files
-./release.py LiteRotation --publish    # sync Glawster/LiteRotation and create a draft release there
-```
-
-## Documentation
-
-- [WoW addon standard](documentation/wowAddon.md)
-- [Changelog](CHANGELOG.md)
-- [Architecture](documentation/architecture.md)
-- [Roadmap](project/roadmap.md)
-- [Current Increment](project/currentIncrement.md)
-- [Requirements](project/requirements/requirementsIndex.md)
-- [Architecture Decisions](project/adr/adrIndex.md)
-- [Release Guide](documentation/howToRelease.md)
-- [Repository Layout](documentation/repositoryLayout.md)
-- [Requirements Management](documentation/requirementsManagement.md)
-- [Testing Process](documentation/testingProcess.md)
-- [Agent Workflow](documentation/agentImplementationWorkflow.md)
-- [Master Agent Instructions](.github/agent-instructions.md)
+See [CHANGELOG.md](CHANGELOG.md) for released versions.
 
 ## Licence
 

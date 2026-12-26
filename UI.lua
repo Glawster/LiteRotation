@@ -32,6 +32,9 @@ local function makeIcon(parent, size)
 end
 
 function LR:CreateUI()
+    if self.UsesRotation and not self:UsesRotation() then
+        return
+    end
     local db = self.db
     local f = CreateFrame("Frame", "LiteRotationFrame", UIParent)
     f:SetSize(SIZE, SIZE)
