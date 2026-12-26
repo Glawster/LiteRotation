@@ -1,4 +1,4 @@
-## Interface: 16001
+## Interface: 120107
 ## Title: LiteRotation
 ## Notes: Next-spell help on Forever, a one-key bag trim, and party quest sharing, using the spells you know and the game's own quest tools.
 ## Author: Glawster

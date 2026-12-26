@@ -13,7 +13,7 @@ _G.LiteRotation = LR -- for /dump and debugging
 -- The repository copy is Forever. deploy.py rewrites this for the client it copies into,
 -- and rewrites ## Interface in that copy so the game will load it.
 -- Retail already guides the rotation, so that copy skips the icon and the simulator. /qs and /trash still run.
-LR.client = "forever" -- deploy:client
+LR.client = "retail" -- deploy:client
 
 function LR:UsesRotation()
     return self.client ~= "retail"
